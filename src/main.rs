@@ -8,7 +8,6 @@ macro_rules! err {
 fn dispatch(params: &[String]) -> GenericResult<()>
 {
     let mut c = std::process::Command::new("hyprctl");
-    c.arg("dispatch");
     params.into_iter().for_each(|e| { c.arg(e); });
     println!("{:?}", c);
 
