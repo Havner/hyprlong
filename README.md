@@ -25,16 +25,20 @@ Bind exactly as follows:
 
 ```
 bindt = $mainMod, G, exec, hyprlong group
-bindto = $mainMod, G, exec, hyprlong group dispatch lockactivegroup toggle
-bindtr = $mainMod, G, exec, hyprlong group dispatch togglegroup
+bindto = $mainMod, G, exec, hyprlong group hyprctl dispatch lockactivegroup toggle
+bindtr = $mainMod, G, exec, hyprlong group hyprctl dispatch togglegroup
+
+bindt = $mainMod, R, exec, hyprlong run
+bindto = $mainMod, R, exec, hyprlong run hyprland-run
+bindtr = $mainMod, R, exec, hyprlong run hyprlauncher
 ```
 
-The first param (`group` in this case) has to be the same within one binding
-block and different between all others.
+The first param (`group` or `run` in this case) has to be the same within one
+binding block and different between all others.
 
-On long press `hyprctl dispatch lockactivegroup toggle` will get executed. On
-short `hyprctl dispatch togglegroup`. If long press triggered, the short one
-won't.
+In the first block on long press `hyprctl dispatch lockactivegroup toggle` will
+get executed. On short `hyprctl dispatch togglegroup`. If long press triggered,
+the short one won't.
 
 # Description
 
@@ -44,8 +48,8 @@ will be created in `$HOME/.cache/hyprlong/`.
 On press (`bindt`) without any additional param (apart from the filename) the
 tool will simply create the file. For `bindo` and `bindr` if there are params
 after the file it will check for the existence of that file. If it's not there it
-will do nothing. If it's there it will remove it and launch `hyprctl` passing
-all parameters after the filename to it.
+will do nothing. If it's there it will remove it and launch the command with its
+parameters (all arguments after the file).
 
 So short press creates a file.
 
@@ -64,8 +68,8 @@ Also multiple bindings for each are allowed using hyprctl's `--batch`:
 
 ```
 bindt = $mainMod, G, exec, hyprlong group
-bindto = $mainMod, G, exec, hyprlong group --batch "dispatch lockactivegroup toggle ; dispatch denywindowfromgroup toggle"
-bindtr = $mainMod, G, exec, hyprlong group dispatch togglegroup
+bindto = $mainMod, G, exec, hyprlong group hyprctl --batch "dispatch lockactivegroup toggle ; dispatch denywindowfromgroup toggle"
+bindtr = $mainMod, G, exec, hyprlong group hyprctl dispatch togglegroup
 ```
 
 # Idea
