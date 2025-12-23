@@ -1,5 +1,3 @@
-use rustix::{io, fs, time};
-
 type GenericResult<T> = Result<T, Box<dyn std::error::Error>>;
 
 
@@ -7,11 +5,11 @@ macro_rules! err {
     ($($arg:tt)+) => (Err(format!($($arg)+)))
 }
 
-fn dispatch(params: &str) -> GenericResult<()>
+fn dispatch(params: &[String]) -> GenericResult<()>
 {
     let mut c = std::process::Command::new("hyprctl");
     c.arg("dispatch");
-    params.split(" ").for_each(|e| { c.arg(e); });
+    params.into_iter().for_each(|e| { c.arg(e); });
     println!("{:?}", c);
 
     let output = c.output()?;
@@ -29,10 +27,6 @@ fn get_stamp(name: &str) -> GenericResult<String>
 
 fn down(params: &[String]) -> GenericResult<()>
 {
-    if params.len() < 1 {
-        err!("down mode needs a param: stamp")?;
-    }
-
     let stamp = get_stamp(&params[0])?;
     std::fs::write(stamp, "")?;
 
@@ -41,35 +35,15 @@ fn down(params: &[String]) -> GenericResult<()>
 
 fn up(params: &[String]) -> GenericResult<()>
 {
-    if params.len() < 4 {
-        err!("up mode needs 4 params: stamp dispatch_short interval dispatch_long")?;
-    }
-
-    let curr = time::clock_gettime(time::ClockId::Realtime);
-    let curr_ms = curr.tv_sec * 1_000 + curr.tv_nsec / 1_000_000;
-
     let stamp = get_stamp(&params[0])?;
-    let st = fs::statx(fs::CWD, stamp.as_str(), fs::AtFlags::empty(), fs::StatxFlags::MTIME)
-        .map_err(|e| {
-            match e {
-                io::Errno::NOENT => {
-                    println!("stamp file not found, aborting");
-                    std::process::exit(0);
-                },
-                _ => format!("statx: {:?}", e),
-            }
-        })?;
-    let mtime = st.stx_mtime;
-    let mtime_ms: i64 = mtime.tv_sec * 1_000 + mtime.tv_nsec as i64 / 1_000_000;
-    std::fs::remove_file(stamp)?;
-
-    let diff_ms = curr_ms - mtime_ms;
-
-    let internal_ms = params[2].parse::<i64>()?;
-    if diff_ms < internal_ms {
-        dispatch(&params[1])?;
-    } else {
-        dispatch(&params[3])?;
+    match std::fs::metadata(&stamp) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Ok(m) if m.is_file() => {
+            std::fs::remove_file(&stamp)?;
+            dispatch(&params[1..])?;
+        }
+        Err(e) => err!("metadata error: {}", e)?,
+        Ok(m) => err!("metadata not a file: {:?}", m.file_type())?,
     }
 
     Ok(())
@@ -77,16 +51,11 @@ fn up(params: &[String]) -> GenericResult<()>
 
 fn main() -> GenericResult<()>
 {
-    let args: Vec<_> = std::env::args().collect();
-    if args.len() < 2 {
-        err!("Need a param: mode")?;
-
-    }
-
-    match args[1].as_str() {
-        "down" | "press" | "t" => down(&args[2..])?,
-        "up" | "release" | "tr" => up(&args[2..])?,
-        mode => err!("Wrong mode: {}", mode)?,
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    match args.len() {
+        0 => err!("Need at least one param: stamp")?,
+        1 => down(&args)?,
+        _ => up(&args)?,
     }
 
     Ok(())

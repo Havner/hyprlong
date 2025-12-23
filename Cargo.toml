@@ -4,4 +4,3 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-rustix = { version = "*", features = [ "fs", "time" ], default-features = false }
