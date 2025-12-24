@@ -1,3 +1,5 @@
+use std::os::unix::process::CommandExt;
+
 type GenericResult<T> = Result<T, Box<dyn std::error::Error>>;
 
 
@@ -11,9 +13,7 @@ fn dispatch(params: &[String]) -> GenericResult<()>
     params.into_iter().skip(1).for_each(|e| { c.arg(e); });
     println!("{:?}", c);
 
-    let output = c.output()?;
-    print!("{}", String::from_utf8(output.stdout)?);
-    std::process::exit(output.status.code().unwrap_or(-1));
+    Err(c.exec().into())
 }
 
 fn get_stamp(name: &str) -> GenericResult<String>
